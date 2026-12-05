@@ -1,0 +1,69 @@
+name: Unzip & Render MP4
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: 'Nama file video (tanpa .mp4)'
+        required: false
+        default: 'Pasar-Terapung-Lok-Baintan'
+
+jobs:
+  render-frames:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        chunk:
+          - { id: 0, range: "0-521" }
+          - { id: 1, range: "522-1043" }
+          - { id: 2, range: "1044-1565" }
+          - { id: 3, range: "1566-2086" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip paket render
+        run: unzip -o lok-baintan-github-render.zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright & Chromium
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install chromium
+      - name: Render chunk ${{ matrix.chunk.range }}
+        run: |
+          mkdir -p frames
+          node render.mjs frames "${{ matrix.chunk.range }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk.id }}
+          path: frames/*.jpg
+
+  encode-video:
+    needs: render-frames
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip paket render
+        run: unzip -o lok-baintan-github-render.zip
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python deps & ffmpeg
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install numpy pillow
+      - name: Download semua frame
+        uses: actions/download-artifact@v4
+        with:
+          path: frames_all
+      - name: Gabung frame & audio jadi MP4
+        run: |
+          mkdir -p frames out
+          find frames_all -name "f*.jpg" -exec mv {} frames/ \;
+          python3 audio.py
+          bash finish.sh "${{ github.event.inputs.title }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-video
+          path: out/*.mp4
