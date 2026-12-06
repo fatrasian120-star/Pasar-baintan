@@ -8,50 +8,48 @@ def load_voice():
 
 voice = load_voice()
 N = len(voice)
-DUR = N / SR
-t_all = np.arange(N) / SR
 
-# Warm coastal Nusantara acoustic-marimba + gentle bass bed (stops at twist f=2775 = 92.5s)
+# Eerie atmospheric minor synth bed + deep pulse (cuts at f=2926 = 97.53s for whispered twist!)
 music = np.zeros(N, dtype=np.float32)
-TWIST_S = 2775 / 30.0
-bpm = 104.0
+TWIST_S = 2926 / 30.0
+bpm = 90.0
 beat = 60.0 / bpm
-# Gentle pentatonic-ish progression: C - G - Am - F
+# D minor mysterious progression: Dm - Bb - Gm - A7
 chords = [
-    [261.63, 329.63, 392.00],
-    [196.00, 246.94, 293.66],
-    [220.00, 261.63, 329.63],
-    [174.61, 220.00, 261.63],
+    [146.83, 174.61, 220.00],
+    [116.54, 146.83, 174.61],
+    [98.00, 116.54, 146.83],
+    [110.00, 138.59, 164.81],
 ]
-mel_notes = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 392.00]
+mel = [587.33, 523.25, 440.00, 349.23, 440.00, 523.25, 554.37, 440.00]
 
 for i in range(int(TWIST_S / (beat * 0.5))):
     t0 = i * beat * 0.5
     idx0 = int(t0 * SR)
-    if idx0 >= N:
-        break
+    if idx0 >= N: break
     ch = chords[(i // 8) % 4]
-    # Soft marimba pluck every half-beat
-    dur_n = int(0.45 * SR)
+    dur_n = int(0.65 * SR)
     end = min(N, idx0 + dur_n)
     tt = np.arange(end - idx0) / SR
-    f_note = mel_notes[i % len(mel_notes)]
-    pluck = 0.28 * np.sin(2 * np.pi * f_note * tt) * np.exp(-tt * 7.5)
-    # Warm pad chord on beat 0 & 4
+    sig = np.zeros_like(tt)
+    # Atmospheric pad on beat 0 & 4
     if i % 4 == 0:
         for cf in ch:
-            pluck += 0.12 * np.sin(2 * np.pi * cf * tt) * np.exp(-tt * 2.2)
-    # Soft bass on beat 0 & 2
-    if i % 2 == 0:
-        pluck += 0.35 * np.sin(2 * np.pi * (ch[0] * 0.5) * tt) * np.exp(-tt * 4.5)
-    music[idx0:end] += pluck.astype(np.float32)
+            sig += 0.14 * np.sin(2 * np.pi * cf * tt) * np.exp(-tt * 1.6)
+    # Eerie high bell pluck on odd/even beats
+    if i % 2 == 1:
+        f_n = mel[i % len(mel)]
+        sig += 0.16 * np.sin(2 * np.pi * f_n * tt) * np.exp(-tt * 5.5)
+    # Deep sub pulse on beat 0
+    if i % 4 == 0:
+        sig += 0.35 * np.sin(2 * np.pi * (ch[0] * 0.5) * tt) * np.exp(-tt * 3.8)
+    music[idx0:end] += sig.astype(np.float32)
 
-# Gentle ocean breeze ambience after twist
+# Chilling low sub-drone after twist
 twist_idx = int(TWIST_S * SR)
 if twist_idx < N:
     tt = np.arange(N - twist_idx) / SR
-    drone = 0.14 * np.sin(2 * np.pi * 130.81 * tt) * np.exp(-tt * 0.45)
-    music[twist_idx:] += drone.astype(np.float32)
+    music[twist_idx:] += (0.16 * np.sin(2 * np.pi * 73.42 * tt) * np.exp(-tt * 0.4)).astype(np.float32)
 
 # ---------------- SFX ----------------
 sfx = np.zeros(N, dtype=np.float32)
@@ -61,42 +59,35 @@ def place(buf, sig, t_sec, gain=1.0):
     i1 = min(len(buf), i0 + len(sig))
     buf[i0:i1] += sig[:i1 - i0] * gain
 
-def whoosh(d=0.45):
+def whoosh(d=0.5):
     tt = np.arange(int(d * SR)) / SR
     env = np.sin(np.pi * tt / d) ** 1.6
-    noise = np.random.default_rng(7).normal(0, 1, len(tt)).astype(np.float32)
-    return (noise * env * 0.35).astype(np.float32)
+    return (np.random.default_rng(7).normal(0, 1, len(tt)).astype(np.float32) * env * 0.35).astype(np.float32)
 
-def thud(d=0.28):
+def shimmer(d=0.9):
     tt = np.arange(int(d * SR)) / SR
-    f = 135 * np.exp(-tt * 14) + 45
-    noise = np.random.default_rng(11).normal(0, 0.22, len(tt)).astype(np.float32) * np.exp(-tt * 18)
-    return (np.sin(2 * np.pi * f * tt) * np.exp(-tt * 12) * 0.65 + noise).astype(np.float32)
+    return ((np.sin(2 * np.pi * 880 * tt) + 0.6 * np.sin(2 * np.pi * 1318.5 * tt)) * np.exp(-tt * 3.5) * 0.3).astype(np.float32)
 
-def pop(freq=340):
+def pop(freq=310):
     tt = np.arange(int(0.14 * SR)) / SR
-    return (np.sin(2 * np.pi * freq * (1 + tt * 3) * tt) * np.exp(-tt * 28) * 0.5).astype(np.float32)
+    return (np.sin(2 * np.pi * freq * (1 + tt * 3) * tt) * np.exp(-tt * 28) * 0.45).astype(np.float32)
 
-def ting():
-    tt = np.arange(int(0.55 * SR)) / SR
-    return ((np.sin(2 * np.pi * 1174.66 * tt) + 0.5 * np.sin(2 * np.pi * 1760.0 * tt)) * np.exp(-tt * 7) * 0.35).astype(np.float32)
-
-def finale_sting():
-    tt = np.arange(int(1.6 * SR)) / SR
-    chord = (np.sin(2 * np.pi * 261.63 * tt) + np.sin(2 * np.pi * 329.63 * tt) + np.sin(2 * np.pi * 392.0 * tt)) * 0.3
-    return (chord * np.exp(-tt * 2.1)).astype(np.float32)
+def horror_sting():
+    tt = np.arange(int(1.8 * SR)) / SR
+    sub = np.sin(2 * np.pi * 73.42 * tt) * np.exp(-tt * 1.4) * 0.7
+    high = (np.sin(2 * np.pi * 587.33 * tt) + np.sin(2 * np.pi * 622.25 * tt)) * 0.25 * np.exp(-tt * 2.5)
+    return (sub + high).astype(np.float32)
 
 F = lambda f: f / 30.0
-place(sfx, thud(), F(165), 0.75)         # sand bed flop!
-place(sfx, whoosh(0.5), F(228), 0.5)     # pull back village reveal
-place(sfx, pop(310), F(760), 0.5)        # guest doubt ?
-place(sfx, ting(), F(930), 0.55)         # unused foam bed reveal
-place(sfx, pop(360), F(1485), 0.5)       # why sand ?
-place(sfx, whoosh(0.4), F(1613), 0.5)    # beach sieve cut
-place(sfx, ting(), F(1850), 0.6)         # cool breeze relief
-place(sfx, ting(), F(2489), 0.5)         # night lantern chime
-place(sfx, pop(260), F(2626), 0.5)       # city luxury bed cut
-place(sfx, finale_sting(), F(2775), 0.9) # twist sting back to village!
+place(sfx, shimmer(1.0), F(115), 0.6)     # golden city emerges in mist!
+place(sfx, pop(280), F(315), 0.5)         # compass/map check ?
+place(sfx, whoosh(0.5), F(601), 0.5)      # flight into city
+place(sfx, whoosh(0.6), F(960), 0.6)      # city vanishes!
+place(sfx, pop(320), F(1455), 0.55)       # "Masalahnya..." freeze!
+place(sfx, whoosh(0.45), F(1576), 0.5)    # cut to 1845 archive
+place(sfx, shimmer(0.7), F(1996), 0.55)   # 1845 map SARANJANA reveal
+place(sfx, whoosh(0.6), F(2181), 0.5)     # sunken kingdom cut
+place(sfx, horror_sting(), F(2926), 0.95) # whisper twist: Gerbang Saranjana!
 
 # ---------------- mix & level verification ----------------
 def gated_rms(x, thresh=0.01):

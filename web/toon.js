@@ -876,7 +876,7 @@ export const fxBlob = (p, col) => {
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   for (const [r, k] of [[0, 0], [0.5, 0.04], [0.64, 0.18], [0.76, 0.42], [0.87, 0.72], [0.95, 0.92], [1, 1]]) gr.addColorStop(r, mix(col, WHITE, k));
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-};// Madura / Kampung Kasur Pasir 2D bean-head cast + narrative 2D effects, built on toonbase.js.
+};// Saranjana 2D bean-head cast + narrative 2D effects, built on toonbase.js.
 FACE.snore = { eye: ["dash", "dash"], brow: [0, -1], mouth: "o" };
 FACE.stubborn = { eye: ["lid", "lid"], brow: [4, -3], mouth: "frown" };
 FACE.squint = { eye: ["slit", "slit"], brow: [3, -2], mouth: "dash" };
@@ -884,25 +884,20 @@ FACE.frown = { eye: ["lid", "lid"], brow: [3, -2], mouth: "frown" };
 
 const CAPING = "#d9b974", SONGKOK = "#1e1a24";
 export const OUTFITS = {
-  manA:    { shirt: "#d93b3b", stripe: "#fff5ee", sarung: "#262836", check: "#d95b4e", skin: "#d9a477", hat: "songkok", moustache: "#261b16" },
-  manB:    { shirt: "#357699", sarung: "#2c543e", check: "#d8c468", skin: "#c99067", hat: "caping", stout: true },
-  womanA:  { shirt: "#e8687a", sarung: "#6b2648", check: "#f2c14e", skin: "#f0c8a0", hat: "hijab", hijab: "#f7dfa1", dress: true },
-  womanB:  { shirt: "#3ea18c", sarung: "#244e5e", check: "#f4e2a8", skin: "#e5b68a", hat: "hijab", hijab: "#f5b8a8", dress: true },
-  kidA:    { shirt: "#f08a2c", sarung: "#3b5b9a", check: null, skin: "#ebc299", hat: "songkok", kid: true },
-  visitor: { shirt: "#2c3440", sarung: "#3a4559", check: null, skin: "#f2cba4", hat: "hair", hair: "#1e1714", glasses: true },
+  pelaut:    { shirt: "#284b6e", stripe: "#e8eef5", sarung: "#1d2b3a", check: null, skin: "#d9a477", hat: "sailor", moustache: "#261b16" },
+  warga:     { shirt: "#d97b38", sarung: "#5e2c24", check: "#f2c14e", skin: "#e5b68a", hat: "caping", stout: true },
+  visitor:   { shirt: "#455a64", sarung: "#263238", check: null, skin: "#f2cba4", hat: "hair", hair: "#1e1714", glasses: true },
+  sejarawan: { shirt: "#5c4033", sarung: "#2b211b", check: null, skin: "#f0c8a0", hat: "hair", hair: "#4a3b32", glasses: true, moustache: "#4a3b32", vest: "#8c6239" },
 };
 
 const drawHat = (p, O, H, cx, hc, light, thick, ow, u) => {
   const topY = hc - H.b * 0.72;
-  if (O.hijab) {
-    const hj = ellPts(cx, hc + 0.05 * H.b, H.a * 1.08, H.b * 1.12, 160, 380, 0, 36);
-    p.poly(hj, O.hijab, ow * 0.8);
-  }
-  if (O.hat === "songkok") {
-    const w = H.a * 0.92, h = H.b * 0.62;
-    const pts = [[cx - w, topY + h * 0.25], [cx - w * 0.94, topY - h * 0.65], [cx + w * 0.94, topY - h * 0.65], [cx + w, topY + h * 0.25]];
-    p.gradFill(pts, SONGKOK, "#110e15", light);
+  if (O.hat === "sailor") {
+    const w = H.a * 0.96, h = H.b * 0.45;
+    const pts = [[cx - w, topY + h * 0.3], [cx - w * 0.85, topY - h * 0.55], [cx + w * 0.85, topY - h * 0.55], [cx + w, topY + h * 0.3]];
+    p.gradFill(pts, "#f2f6fa", "#c8d6e5", light);
     p.inkRing(pts, ow * 0.85, thick);
+    p.stroke([[cx - w * 1.05, topY + h * 0.3], [cx + w * 1.15, topY + h * 0.35]], 5 * u, "#1b2838");
   } else if (O.hat === "caping") {
     const pts = [[cx - H.a * 1.45, topY + 0.18 * H.b], [cx, topY - 0.78 * H.b], [cx + H.a * 1.45, topY + 0.18 * H.b]];
     p.gradFill(pts, CAPING, mul(CAPING, [0.7, 0.65, 0.6]), light);
@@ -913,7 +908,7 @@ const drawHat = (p, O, H, cx, hc, light, thick, ow, u) => {
   }
 };
 
-export const maduraFront = (p, key, opts = {}) => {
+export const saranjanaFront = (p, key, opts = {}) => {
   const O = typeof key === "string" ? OUTFITS[key] : key;
   const {
     expr = "neutral", blink = 0, look = 0, facing = 0, seed = 5,
@@ -921,59 +916,15 @@ export const maduraFront = (p, key, opts = {}) => {
     light = rad(-120), step = 0, sit = false, prop = null
   } = opts;
   const lid = lidOf(blink), skin = O.skin || SKIN;
-  const sc = O.kid ? 0.76 : 1;
-  const H = headBlob(seed, 116 * sc, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
-  const torsoL = O.stout ? 1.12 : O.kid ? 0.92 : 1.06;
-  const legsL = sit ? 0.28 : (O.kid ? 1.05 : 1.32);
+  const H = headBlob(seed, 116, facing), W = 2 * H.a, HH = 2 * H.b, u = W / 100;
+  const torsoL = O.stout ? 1.12 : 1.06;
+  const legsL = sit ? 0.28 : 1.32;
   const sole = 975;
   const torsoBot = sole - legsL * HH - bob * HH;
   const chin = torsoBot - torsoL * HH, hc = chin - H.b, hipY = torsoBot - 0.12 * HH;
   const thick = thickAngle(light), ow = 5 * u, cx = 300;
   const legCol = mix(O.sarung, INK, 0.55), armCol = mix(O.shirt, INK, 0.3);
   p.rot = null;
-
-
-  if (opts.lie) {
-    // Horizontal sleeping / lounging pose on pillow & sand with animated breathing!
-    const br = Math.sin(opts.breathe || 0) * 9 * u;
-    const py = sole - 95 * u;
-    // Plump pillow under head on the left
-    p.ell(cx - 115 * u, py - 12 * u, 48 * u, 30 * u, opts.pillowCol || "#fff3c4", ow * 0.85, 0, 360, -0.15);
-    // Horizontal legs peeking out on the right
-    p.stroke([[cx + 95 * u, py + 8 * u], [cx + 150 * u, py + 4 * u]], 12 * u, legCol);
-    p.ell(cx + 154 * u, py + 2 * u, 10 * u, 13 * u, mix(O.sarung, INK, 0.65), ow * 0.75);
-    // Horizontal torso + cozy blanket/sarung rising & falling with breath!
-    const bx = cx + 25 * u, bw = 88 * u, bh = 38 * u + br * 0.45;
-    const bPts = ellPts(bx, py - br * 0.3, bw, bh, 0, 360, 0, 36);
-    p.shadedFill(bPts, O.sarung, mul(O.sarung, [0.85, 0.82, 0.82]), light, bw, 0.35);
-    p.clip(bPts, () => {
-      if (O.check) {
-        for (let gx = -2; gx <= 2; gx++) p.stroke([[bx + gx * 26 * u, py - 50 * u], [bx + gx * 26 * u, py + 50 * u]], 3.5 * u, O.check);
-        p.stroke([[bx - bw, py], [bx + bw, py]], 3.5 * u, O.check);
-      }
-      // Shirt collar peeking near head
-      p.poly([[cx - 75 * u, py - 45 * u], [cx - 42 * u, py - 45 * u], [cx - 42 * u, py + 45 * u], [cx - 75 * u, py + 45 * u]], O.shirt, 0);
-    });
-    p.inkRing(bPts, ow * 0.95, thick);
-    // Relaxed arm resting on blanket
-    p.stroke(curve([cx - 42 * u, py - 15 * u], [cx + 5 * u, py - 32 * u - br * 0.4], [cx + 45 * u, py - 10 * u - br * 0.3]), 5.2 * u, armCol);
-    p.dot(cx + 45 * u, py - 10 * u - br * 0.3, 5.4 * u, skin, ow * 0.7);
-    // Head tilted comfortably on pillow
-    const hcx = cx - 102 * u, hcy = py - 24 * u + (opts.headTilt || 0) * 0.6;
-    p.rot = [rad(-75 + (opts.headTilt || 0)), hcx, hcy];
-    if (O.hijab) drawHat(p, O, H, hcx, hcy, light, thick, ow, u);
-    const hp = blobPts(hcx, hcy, H);
-    p.shadedFill(hp, skin, mul(skin, [0.96, 0.86, 0.84]), light, H.a, 0.35);
-    p.inkRing(hp, ow, thick);
-    faceFront(p, hcx, hcy, W, FACE[expr] ? expr : "snore", 0, look, lid, false, skin, O.moustache, O.stout);
-    if (O.glasses) {
-      for (const s of [-1, 1]) p.ell(hcx + s * 13 * u, hcy, 9.5 * u, 9.5 * u, null, 3.2 * u);
-      p.stroke([[hcx - 3.5 * u, hcy], [hcx + 3.5 * u, hcy]], 3 * u, INK);
-    }
-    if (!O.hijab) drawHat(p, O, H, hcx, hcy, light, thick, ow, u);
-    p.rot = null;
-    return;
-  }
 
   if (sit) {
     p.ell(cx, sole - 12 * u, 42 * u, 14 * u, O.sarung, ow * 0.85);
@@ -1005,8 +956,7 @@ export const maduraFront = (p, key, opts = {}) => {
       case "hip": return { pts: [s, [X(20), s[1] + 0.28 * HH], [tcx + side * T.a * 0.92, torsoBot - 0.3 * HH]], front: false };
       case "cheek": return { pts: [s, [X(16), s[1] + 0.05 * HH], [cx + side * (H.a + 2 * u), hc + 0.25 * H.b]], front: true };
       case "reach": return { pts: [s, [X(28), s[1] + 0.02 * HH], [X(56), s[1] + 0.08 * HH]], front: true };
-      case "temple": return { pts: [s, [X(22), s[1] - 0.2 * HH], [cx + side * (H.a * 0.9), hc - 0.45 * H.b]], front: true };
-      case "thumb": return { pts: [s, [X(20), s[1] - 0.08 * HH], [X(42), s[1] - 0.35 * HH]], front: true };
+      case "ear": return { pts: [s, [X(24), s[1] - 0.15 * HH], [cx + side * (H.a * 1.05), hc + 0.05 * H.b]], front: true };
       default: return { pts: [s, [X(4), s[1] + 0.46 * HH], [X(3), chin + 1.0 * HH]], front: false };
     }
   };
@@ -1020,10 +970,9 @@ export const maduraFront = (p, key, opts = {}) => {
 
   p.shadedFill(tp, O.shirt, mul(O.shirt, [0.9, 0.85, 0.85]), light, T.a, 0.35);
   p.clip(tp, () => {
-    if (O.stripe) {
-      for (let sy = chin; sy <= torsoBot; sy += 22 * u) {
-        p.stroke([[tcx - 1.3 * T.a, sy], [tcx + 1.3 * T.a, sy]], 9 * u, O.stripe);
-      }
+    if (O.vest) {
+      p.poly([[tcx - 1.1 * T.a, chin], [tcx - 0.2 * T.a, chin], [tcx - 0.2 * T.a, torsoBot], [tcx - 1.1 * T.a, torsoBot]], O.vest, 0);
+      p.poly([[tcx + 0.2 * T.a, chin], [tcx + 1.1 * T.a, chin], [tcx + 1.1 * T.a, torsoBot], [tcx + 0.2 * T.a, torsoBot]], O.vest, 0);
     }
     const sarY = sit ? torsoBot - 0.45 * HH : torsoBot - 0.65 * HH;
     p.poly([[tcx - 1.2 * T.a, sarY], [tcx + 1.2 * T.a, sarY], [tcx + 1.2 * T.a, torsoBot + 20], [tcx - 1.2 * T.a, torsoBot + 20]], O.sarung, 0);
@@ -1036,29 +985,27 @@ export const maduraFront = (p, key, opts = {}) => {
   p.inkRing(tp, ow * 0.95, thick);
   arms.filter(a => a.front).forEach(drawArm);
 
-  if (prop === "sieve") {
-    const px = tcx + (facing || 1) * 65 * u, py = chin + 0.35 * HH;
-    p.ell(px, py, 44 * u, 16 * u, "#c49652", 4.5 * u);
-    p.ell(px, py, 36 * u, 11 * u, "#f7efe0", 2.5 * u);
-    for (let sx = -24; sx <= 24; sx += 12) p.stroke([[px + sx * u, py - 8 * u], [px + sx * u, py + 8 * u]], 2 * u, "#9e7438");
-  } else if (prop === "baby") {
-    const px = tcx + (facing || 1) * 44 * u, py = chin + 0.36 * HH;
-    p.ell(px, py, 34 * u, 18 * u, "#ffd9e2", 4 * u, 0, 360, -0.25);
-    p.dot(px - 18 * u, py - 8 * u, 14 * u, skin, 3.5 * u);
-    p.arc(px - 20 * u, py - 9 * u, 5 * u, 4 * u, 0, 180, 2 * u, INK);
-  } else if (prop === "pillow") {
-    const px = tcx + (facing || 1) * 52 * u, py = chin + 0.25 * HH;
-    p.poly([[px - 28 * u, py - 18 * u], [px + 28 * u, py - 18 * u], [px + 26 * u, py + 18 * u], [px - 26 * u, py + 18 * u]], "#ffe082", 4 * u);
-  } else if (prop === "money") {
-    const px = tcx + (facing || 1) * 58 * u, py = chin + 0.1 * HH;
-    p.poly([[px - 24 * u, py - 14 * u], [px + 24 * u, py - 14 * u], [px + 24 * u, py + 14 * u], [px - 24 * u, py + 14 * u]], "#e05a6d", 4 * u);
-    p.dot(px, py, 7 * u, "#fff2e6");
+  if (prop === "compass") {
+    const px = tcx + (facing || 1) * 56 * u, py = chin + 0.1 * HH;
+    p.dot(px, py, 24 * u, "#f2c14e", 4 * u);
+    p.dot(px, py, 17 * u, "#fff8e6", 2.5 * u);
+    p.poly([[px, py - 14 * u], [px + 5 * u, py], [px, py + 14 * u], [px - 5 * u, py]], "#d92b2b", 1.5 * u);
+  } else if (prop === "magnifier") {
+    const px = tcx + (facing || 1) * 60 * u, py = chin + 0.1 * HH;
+    p.stroke([[px - 20 * u, py + 22 * u], [px - 4 * u, py + 6 * u]], 6 * u, "#5c3a21");
+    p.dot(px + 10 * u, py - 8 * u, 22 * u, "#bfe6ff", 4.5 * u);
+  } else if (prop === "map") {
+    const px = tcx + (facing || 1) * 50 * u, py = chin + 0.15 * HH;
+    p.poly([[px - 28 * u, py - 20 * u], [px + 28 * u, py - 15 * u], [px + 24 * u, py + 22 * u], [px - 32 * u, py + 18 * u]], "#f5e3b8", 4 * u);
+    p.stroke([[px - 18 * u, py - 5 * u], [px + 14 * u, py + 5 * u]], 3 * u, "#9e6b3b");
+  } else if (prop === "lantern") {
+    const px = tcx + (facing || 1) * 58 * u, py = chin + 0.25 * HH;
+    p.poly([[px - 14 * u, py - 18 * u], [px + 14 * u, py - 18 * u], [px + 18 * u, py + 16 * u], [px - 18 * u, py + 16 * u]], "#ffd54f", 4 * u);
   }
 
   p.rot = tilt || headTilt ? [rad(tilt), cx, hipY] : null;
   if (headTilt) p.rot = p.rot ? [p.rot[0] + rad(headTilt), cx, chin] : [rad(headTilt), cx, chin];
 
-  if (O.hijab) drawHat(p, O, H, cx, hc, light, thick, ow, u);
   const hp = blobPts(cx, hc, H);
   p.shadedFill(hp, skin, mul(skin, [0.96, 0.86, 0.84]), light, H.a, 0.35);
   p.inkRing(hp, ow, thick);
@@ -1068,54 +1015,36 @@ export const maduraFront = (p, key, opts = {}) => {
     for (const s of [-1, 1]) p.ell(gx + s * 13 * u, hc, 9.5 * u, 9.5 * u, null, 3.2 * u);
     p.stroke([[gx - 3.5 * u, hc], [gx + 3.5 * u, hc]], 3 * u, INK);
   }
-  if (!O.hijab) drawHat(p, O, H, cx, hc, light, thick, ow, u);
+  drawHat(p, O, H, cx, hc, light, thick, ow, u);
   p.rot = null;
 };
 
-export const fxDust = (p, t, col = "#f7f0e1") => {
-  const g = p.g; g.save(); g.globalAlpha = Math.max(0, 1 - t) * 0.8;
-  for (let i = 0; i < 7; i++) {
-    const a = i * 0.95, r = 35 + t * 145, sz = (32 + (i % 3) * 16) * (1 - t * 0.35);
-    p.ell(300 + Math.cos(a) * r, 500 + Math.sin(a) * r * 0.45 - t * 65, sz, sz * 0.75, col, 3);
-  }
-  g.restore();
-};
-export const fxDrip = (p) => { p.poly([[300, 320], [322, 385], [300, 415], [278, 385]], "#8fd8ff", 5); };
-export const fxSparkle = (p, t) => {
-  const g = p.g; g.save(); g.globalAlpha = Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
-  const r = 65 * Math.sin(Math.PI * t);
-  p.poly([[300, 500 - r], [300 + r * 0.25, 500 - r * 0.25], [300 + r, 500], [300 + r * 0.25, 500 + r * 0.25],
-          [300, 500 + r], [300 - r * 0.25, 500 + r * 0.25], [300 - r, 500], [300 - r * 0.25, 500 - r * 0.25]], "#fff5a8", 4);
-  g.restore();
-};
-export const fxCool = (p, t) => {
-  const g = p.g; g.save(); g.globalAlpha = Math.sin(Math.PI * Math.min(1, Math.max(0, t))) * 0.9;
-  const dy = -t * 70;
-  p.stroke([[190, 520 + dy], [270, 470 + dy], [350, 510 + dy], [420, 450 + dy]], 12, "#7ae8ff");
-  p.arc(410, 440 + dy, 28, 28, -90, 180, 12, "#7ae8ff");
-  p.stroke([[210, 590 + dy], [290, 550 + dy], [370, 580 + dy]], 10, "#bdf4ff");
-  g.restore();
-};
 export const fxQuestion = (p, t) => {
   const g = p.g; g.save(); g.globalAlpha = Math.min(1, t * 3);
   p.ell(300, 450, 90, 80, "#ffffff", 7);
-  p.arc(298, 425, 34, 34, 170, 410, 16, "#d93b3b");
-  p.stroke([[316, 448], [298, 470], [298, 485]], 16, "#d93b3b");
-  p.dot(298, 508, 10, "#d93b3b");
-  g.restore();
-};
-export const fxZzz = (p, t) => {
-  const g = p.g; g.save(); g.globalAlpha = Math.sin(Math.PI * Math.min(1, Math.max(0, t))) * 0.95;
-  const dy = -t * 95;
-  const drawZ = (cx, cy, s) => p.stroke([[cx - s, cy - s], [cx + s, cy - s], [cx - s, cy + s], [cx + s, cy + s]], 10, "#ffe885");
-  drawZ(250, 520 + dy, 24);
-  drawZ(315, 450 + dy * 1.15, 32);
-  drawZ(380, 370 + dy * 1.3, 40);
+  p.arc(298, 425, 34, 34, 170, 410, 16, "#ffd54f");
+  p.stroke([[316, 448], [298, 470], [298, 485]], 16, "#ffd54f");
+  p.dot(298, 508, 10, "#ffd54f");
   g.restore();
 };
 export const fxCross = (p, t) => {
   const g = p.g; g.save(); g.globalAlpha = Math.min(1, t * 3);
   p.stroke([[220, 380], [380, 540]], 24, "#e02b2b");
   p.stroke([[380, 380], [220, 540]], 24, "#e02b2b");
+  g.restore();
+};
+export const fxSoundWave = (p, t) => {
+  const g = p.g; g.save(); g.globalAlpha = Math.sin(Math.PI * Math.min(1, Math.max(0, t))) * 0.9;
+  for (let i = 0; i < 3; i++) {
+    const r = 45 + i * 45 + t * 55;
+    p.arc(300, 500, r, r, -45, 45, 10, "#9be7ff");
+  }
+  g.restore();
+};
+export const fxSparkle = (p, t) => {
+  const g = p.g; g.save(); g.globalAlpha = Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
+  const r = 65 * Math.sin(Math.PI * t);
+  p.poly([[300, 500 - r], [300 + r * 0.25, 500 - r * 0.25], [300 + r, 500], [300 + r * 0.25, 500 + r * 0.25],
+          [300, 500 + r], [300 - r * 0.25, 500 + r * 0.25], [300 - r, 500], [300 - r * 0.25, 500 - r * 0.25]], "#ffe885", 4);
   g.restore();
 };
