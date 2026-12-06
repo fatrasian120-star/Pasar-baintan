@@ -1,24 +1,2 @@
-name: Unzip Package
-
-on:
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  unzip:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Unzip kampung-pasir-github-render.zip
-        run: |
-          unzip -o kampung-pasir-github-render.zip -x ".github/*" -d .
-          rm -f kampung-pasir-github-render.zip
-      - name: Commit extracted files
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "Unzip render package" || echo "No changes"
-          git push
+unzip -o saranjana-github-render.zip -x ".github/*" -d .
+rm -f saranjana-github-render.zip
