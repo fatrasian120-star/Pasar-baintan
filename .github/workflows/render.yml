@@ -1,4 +1,4 @@
-name: Render Cartoon Short (Parallel)
+name: Render Saranjana (Fast 12x Parallel)
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
       title:
         description: 'Output video filename (without .mp4)'
         required: false
-        default: 'Kampung-Kasur-Pasir'
+        default: 'Misteri-Kota-Saranjana'
 
 jobs:
   render-frames:
@@ -14,20 +14,27 @@ jobs:
     strategy:
       matrix:
         chunk:
-          - { id: 0, range: "0-732" }
-          - { id: 1, range: "733-1465" }
-          - { id: 2, range: "1466-2198" }
-          - { id: 3, range: "2199-2931" }
+          - { id: 0,  range: "0-251" }
+          - { id: 1,  range: "252-503" }
+          - { id: 2,  range: "504-755" }
+          - { id: 3,  range: "756-1007" }
+          - { id: 4,  range: "1008-1259" }
+          - { id: 5,  range: "1260-1511" }
+          - { id: 6,  range: "1512-1763" }
+          - { id: 7,  range: "1764-2015" }
+          - { id: 8,  range: "2016-2267" }
+          - { id: 9,  range: "2268-2519" }
+          - { id: 10, range: "2520-2767" }
+          - { id: 11, range: "2768-3015" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install Playwright & Chromium
+      - name: Install Playwright & Chromium Shell
         run: |
-          npm init -y
-          npm install playwright
-          npx playwright install chromium
+          npm install --no-save playwright
+          npx playwright install chromium --only-shell
       - name: Render chunk ${{ matrix.chunk.range }}
         run: |
           mkdir -p frames
