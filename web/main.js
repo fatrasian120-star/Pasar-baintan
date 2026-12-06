@@ -199,8 +199,7 @@ const ndMat = new THREE.ShaderMaterial({
     void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0);
     vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `varying vec3 vN; varying float vD;
-    void main(){ vec3 n = normalize(vN) * 0.5 + 0.5; float d = clamp(vD / 260.0, 0.0, 1.0);
-    gl_FragColor = vec4(n.xy, d, 1.0); }`,
+    void main(){ vec3 n = normalize(vN) * 0.5 + 0.5; gl_FragColor = vec4(n, vD); }`,
 });
 const ndCardMat = (tex) => new THREE.ShaderMaterial({
   uniforms: { map: { value: tex } },
@@ -208,11 +207,11 @@ const ndCardMat = (tex) => new THREE.ShaderMaterial({
   vertexShader: `varying vec2 vUv; varying float vD;
     void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying float vD;
-    void main(){ if (texture2D(map, vUv).a < 0.45) discard; gl_FragColor = vec4(0.0, 0.0, 0.0, clamp(vD / 260.0, 0.0, 1.0)); }`,
+    void main(){ if (texture2D(map, vUv).a < 0.45) discard; gl_FragColor = vec4(0.0, 0.0, 0.0, vD); }`,
 });
 const waterNdMat = new THREE.ShaderMaterial({
   vertexShader: `varying float vD; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
-  fragmentShader: `varying float vD; void main(){ gl_FragColor = vec4(0.5, 0.99, clamp(vD / 260.0, 0.0, 1.0), 1.0); }`,
+  fragmentShader: `varying float vD; void main(){ gl_FragColor = vec4(0.5, 0.99, 0.5, vD); }`,
 });
 
 const noInk = [], cardList = [], waterList = [];
