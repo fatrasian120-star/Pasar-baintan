@@ -1,0 +1,65 @@
+name: Render Cartoon Short (Parallel)
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: 'Output video filename (without .mp4)'
+        required: false
+        default: 'Kampung-Kasur-Pasir'
+
+jobs:
+  render-frames:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        chunk:
+          - { id: 0, range: "0-732" }
+          - { id: 1, range: "733-1465" }
+          - { id: 2, range: "1466-2198" }
+          - { id: 3, range: "2199-2931" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright & Chromium
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install chromium
+      - name: Render chunk ${{ matrix.chunk.range }}
+        run: |
+          mkdir -p frames
+          node render.mjs frames "${{ matrix.chunk.range }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk.id }}
+          path: frames/*.jpg
+
+  encode-video:
+    needs: render-frames
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python deps & ffmpeg
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install numpy pillow
+      - name: Download all rendered frame chunks
+        uses: actions/download-artifact@v4
+        with:
+          path: frames_all
+      - name: Merge frames & synthesize audio
+        run: |
+          mkdir -p frames out
+          find frames_all -name "f*.jpg" -exec mv {} frames/ \;
+          python3 audio.py
+          bash finish.sh "${{ github.event.inputs.title }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-video
+          path: out/*.mp4
