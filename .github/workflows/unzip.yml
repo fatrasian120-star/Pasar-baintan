@@ -1,2 +1,24 @@
-unzip -o saranjana-github-render.zip -x ".github/*" -d .
-rm -f saranjana-github-render.zip
+name: Unzip Package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip saranjana-github-render.zip
+        run: |
+          unzip -o saranjana-github-render.zip -x ".github/*" -d .
+          rm -f saranjana-github-render.zip
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unzip Saranjana render package" || echo "No changes"
+          git push
